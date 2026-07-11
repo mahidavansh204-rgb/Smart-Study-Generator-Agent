@@ -1,0 +1,936 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Study Generator Agent</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-size: 15px; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    background: #06081a;
+    color: #e8eaf6;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+  a { text-decoration: none; color: inherit; }
+
+  /* ===== CSS VARIABLES ===== */
+  :root {
+    --blue: #3b82d4;
+    --purple: #7c5cd8;
+    --light-blue: #60a5fa;
+    --glass-bg: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.12);
+    --surface: rgba(255,255,255,0.04);
+    --text: #e8eaf6;
+    --muted: #94a3b8;
+    --accent: #a78bfa;
+    --section-pad: 90px 24px;
+    --radius: 18px;
+  }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #06081a; }
+  ::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 3px; }
+
+  /* ===== BACKGROUND BLOBS ===== */
+  .bg-blob {
+    position: fixed; border-radius: 50%; filter: blur(120px);
+    pointer-events: none; z-index: 0;
+  }
+  .blob-1 { width: 500px; height: 500px; background: rgba(124,92,216,0.18); top: -100px; left: -100px; }
+  .blob-2 { width: 400px; height: 400px; background: rgba(59,130,212,0.15); top: 40%; right: -80px; }
+  .blob-3 { width: 350px; height: 350px; background: rgba(167,139,250,0.12); bottom: 5%; left: 20%; }
+
+  /* ===== NAV ===== */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(6,8,26,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--glass-border);
+    padding: 0 32px;
+    height: 62px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo {
+    font-size: 1.1rem; font-weight: 700;
+    background: linear-gradient(90deg, var(--light-blue), var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.3px;
+  }
+  .nav-links { display: flex; gap: 28px; list-style: none; }
+  .nav-links a { font-size: 0.875rem; color: var(--muted); transition: color 0.2s; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta {
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    color: #fff; border: none; padding: 8px 20px;
+    border-radius: 8px; font-size: 0.875rem; font-weight: 600;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .nav-cta:hover { opacity: 0.88; }
+  @media(max-width:700px){ .nav-links{ display:none; } }
+
+  /* ===== SECTIONS ===== */
+  section { position: relative; z-index: 1; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  .section-tag {
+    display: inline-block;
+    background: rgba(124,92,216,0.18);
+    border: 1px solid rgba(124,92,216,0.35);
+    color: var(--accent); font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 5px 14px; border-radius: 30px; margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: clamp(1.7rem, 3.5vw, 2.5rem);
+    font-weight: 800; line-height: 1.22;
+    color: #fff; margin-bottom: 14px;
+  }
+  .section-sub {
+    color: var(--muted); max-width: 560px; margin: 0 auto 50px;
+    font-size: 1rem; text-align: center;
+  }
+  .text-center { text-align: center; }
+  .grad-text {
+    background: linear-gradient(90deg, var(--light-blue), var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  /* ===== GLASS CARD ===== */
+  .glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px);
+    border-radius: var(--radius);
+  }
+
+  /* ===== BUTTONS ===== */
+  .btn-primary {
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    color: #fff; border: none; padding: 14px 32px;
+    border-radius: 10px; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+    display: inline-block;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(124,92,216,0.4); }
+  .btn-outline {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    color: #fff; padding: 14px 32px;
+    border-radius: 10px; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    display: inline-block;
+  }
+  .btn-outline:hover { border-color: var(--accent); background: rgba(167,139,250,0.08); }
+
+  /* ===== HERO ===== */
+  #hero {
+    min-height: 100vh;
+    display: flex; align-items: center;
+    padding: 100px 24px 60px;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(59,130,212,0.12) 0%, transparent 70%);
+  }
+  .hero-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+  }
+  @media(max-width:780px){ .hero-inner{ grid-template-columns:1fr; text-align:center; } }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(59,130,212,0.12); border: 1px solid rgba(59,130,212,0.3);
+    color: var(--light-blue); font-size: 0.8rem; font-weight: 600;
+    padding: 6px 14px; border-radius: 30px; margin-bottom: 20px;
+    letter-spacing: 0.5px;
+  }
+  .hero-badge::before { content:"●"; font-size:0.6rem; color:#4ade80; }
+  .hero-title {
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 900; line-height: 1.12;
+    color: #fff; margin-bottom: 18px;
+    letter-spacing: -1px;
+  }
+  .hero-sub {
+    color: var(--muted); font-size: 1.05rem;
+    max-width: 480px; margin-bottom: 36px;
+  }
+  .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+  @media(max-width:780px){ .hero-btns{ justify-content:center; } }
+  .hero-stats {
+    display: flex; gap: 32px; margin-top: 48px;
+    flex-wrap: wrap;
+  }
+  @media(max-width:780px){ .hero-stats{ justify-content:center; } }
+  .stat-item { text-align: left; }
+  .stat-num { font-size: 1.6rem; font-weight: 800; color: #fff; }
+  .stat-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  /* ===== HERO ILLUSTRATION (SVG) ===== */
+  .hero-visual { position: relative; }
+  .hero-svg-wrap {
+    position: relative; width: 100%; padding-bottom: 100%;
+  }
+  .hero-svg-wrap svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+  }
+  .float-card {
+    position: absolute; padding: 10px 16px;
+    border-radius: 12px; font-size: 0.78rem; font-weight: 600;
+    white-space: nowrap;
+    animation: floatY 3s ease-in-out infinite;
+  }
+  .float-card-1 { background: rgba(59,130,212,0.2); border: 1px solid rgba(59,130,212,0.4); color: var(--light-blue); top: 8%; left: -5%; animation-delay: 0s; }
+  .float-card-2 { background: rgba(124,92,216,0.2); border: 1px solid rgba(124,92,216,0.4); color: var(--accent); bottom: 18%; right: -5%; animation-delay: 1.2s; }
+  .float-card-3 { background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; bottom: 2%; left: 10%; animation-delay: 0.6s; }
+  @keyframes floatY { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-10px); } }
+
+  /* ===== ABOUT ===== */
+  #about { padding: var(--section-pad); }
+  .about-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+  }
+  @media(max-width:700px){ .about-grid{ grid-template-columns:1fr; } }
+  .about-card { padding: 36px; }
+  .about-icon { font-size: 2.2rem; margin-bottom: 14px; }
+  .about-card h3 { font-size: 1.25rem; font-weight: 700; color: #fff; margin-bottom: 10px; }
+  .about-card p { color: var(--muted); font-size: 0.95rem; }
+  .problem-card { border-color: rgba(239,68,68,0.25); background: rgba(239,68,68,0.05); }
+  .solution-card { border-color: rgba(74,222,128,0.25); background: rgba(74,222,128,0.05); }
+
+  /* ===== FEATURES ===== */
+  #features { padding: var(--section-pad); background: rgba(255,255,255,0.015); }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 22px;
+  }
+  .feat-card {
+    padding: 28px 24px;
+    transition: transform 0.25s, border-color 0.25s;
+  }
+  .feat-card:hover { transform: translateY(-5px); border-color: rgba(124,92,216,0.5); }
+  .feat-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, rgba(59,130,212,0.2), rgba(124,92,216,0.2));
+    border: 1px solid rgba(124,92,216,0.25);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; margin-bottom: 16px;
+  }
+  .feat-card h3 { font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  .feat-card p { color: var(--muted); font-size: 0.875rem; }
+
+  /* ===== HOW IT WORKS ===== */
+  #how { padding: var(--section-pad); }
+  .workflow {
+    display: flex; align-items: flex-start; flex-wrap: wrap;
+    gap: 0; justify-content: center;
+  }
+  .wf-step {
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; flex: 0 0 auto; width: 110px;
+  }
+  .wf-circle {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; margin-bottom: 10px;
+    box-shadow: 0 0 22px rgba(124,92,216,0.35);
+    flex-shrink: 0;
+  }
+  .wf-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); line-height: 1.3; }
+  .wf-arrow {
+    flex: 0 0 auto; align-self: center;
+    color: rgba(124,92,216,0.5); font-size: 1.4rem;
+    padding: 0 4px; margin-bottom: 30px;
+  }
+  @media(max-width:700px){
+    .wf-arrow{ display:none; }
+    .wf-step{ width:80px; }
+    .workflow{ gap:16px; }
+  }
+
+  /* ===== DASHBOARD ===== */
+  #dashboard { padding: var(--section-pad); background: rgba(255,255,255,0.015); }
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+  .dash-card { padding: 26px 24px; }
+  .dash-card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .dash-card-title { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+  .dash-card-icon { font-size: 1.4rem; }
+  .dash-big { font-size: 2rem; font-weight: 800; color: #fff; margin-bottom: 6px; }
+  .dash-sub { font-size: 0.8rem; color: var(--muted); }
+  /* progress bar */
+  .prog-bar-wrap { background: rgba(255,255,255,0.08); border-radius: 99px; height: 7px; margin-top: 14px; overflow: hidden; }
+  .prog-bar { height: 100%; border-radius: 99px; transition: width 1.4s ease; }
+  .prog-blue { background: linear-gradient(90deg, var(--blue), var(--light-blue)); }
+  .prog-purple { background: linear-gradient(90deg, var(--purple), var(--accent)); }
+  .prog-green { background: linear-gradient(90deg, #22c55e, #4ade80); }
+  .prog-orange { background: linear-gradient(90deg, #f97316, #fbbf24); }
+  /* circular progress */
+  .circ-wrap { position: relative; width: 80px; height: 80px; margin: 10px auto 0; }
+  .circ-wrap svg { transform: rotate(-90deg); }
+  .circ-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 6; }
+  .circ-fg { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1.6s ease; }
+  .circ-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; font-weight: 800; color: #fff;
+  }
+  /* streak */
+  .streak-dots { display: flex; gap: 7px; margin-top: 14px; flex-wrap: wrap; }
+  .streak-dot {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; color: var(--muted);
+  }
+  .streak-dot.active { background: linear-gradient(135deg, var(--blue), var(--purple)); border-color: transparent; color: #fff; }
+
+  /* ===== TECH STACK ===== */
+  #tech { padding: var(--section-pad); }
+  .tech-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px;
+  }
+  .tech-card {
+    padding: 24px 16px; text-align: center;
+    transition: transform 0.25s, border-color 0.25s;
+  }
+  .tech-card:hover { transform: translateY(-4px); border-color: var(--blue); }
+  .tech-logo { font-size: 2rem; margin-bottom: 10px; }
+  .tech-name { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+  .tech-desc { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+  /* ===== BENEFITS ===== */
+  #benefits { padding: var(--section-pad); background: rgba(255,255,255,0.015); }
+  .benefits-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;
+  }
+  .benefit-card {
+    padding: 28px 22px; text-align: center;
+    transition: transform 0.25s, border-color 0.25s;
+  }
+  .benefit-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+  .benefit-icon { font-size: 2rem; margin-bottom: 12px; }
+  .benefit-card h3 { font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  .benefit-card p { font-size: 0.85rem; color: var(--muted); }
+
+  /* ===== CTA ===== */
+  #cta {
+    padding: var(--section-pad);
+    background: linear-gradient(135deg, rgba(59,130,212,0.1) 0%, rgba(124,92,216,0.1) 100%);
+  }
+  .cta-inner {
+    max-width: 680px; margin: 0 auto; text-align: center;
+  }
+  .cta-inner h2 { font-size: clamp(1.8rem,4vw,2.8rem); font-weight: 800; color: #fff; margin-bottom: 16px; }
+  .cta-inner p { color: var(--muted); margin-bottom: 36px; font-size: 1rem; }
+  .cta-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: rgba(255,255,255,0.025);
+    border-top: 1px solid var(--glass-border);
+    padding: 48px 24px 28px;
+  }
+  .footer-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 40px;
+  }
+  @media(max-width:600px){ .footer-inner{ grid-template-columns:1fr; gap:24px; } }
+  .footer-brand { }
+  .footer-logo { font-size: 1.1rem; font-weight: 800; color: #fff; margin-bottom: 10px; }
+  .footer-tagline { color: var(--muted); font-size: 0.875rem; max-width: 280px; }
+  .footer-col h4 { font-size: 0.85rem; font-weight: 700; color: var(--text); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .footer-col ul { list-style: none; }
+  .footer-col li { margin-bottom: 8px; }
+  .footer-col a { color: var(--muted); font-size: 0.875rem; transition: color 0.2s; }
+  .footer-col a:hover { color: var(--accent); }
+  .footer-bottom {
+    max-width: 1100px; margin: 28px auto 0;
+    padding-top: 18px; border-top: 1px solid var(--glass-border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.8rem; color: var(--muted); flex-wrap: wrap; gap: 8px;
+  }
+  .ibm-badge {
+    background: rgba(59,130,212,0.15); border: 1px solid rgba(59,130,212,0.3);
+    color: var(--light-blue); font-size: 0.78rem; font-weight: 700;
+    padding: 4px 12px; border-radius: 30px;
+  }
+  /* made-with */
+  .made-with {
+    text-align:center; margin-top: 24px;
+    font-size:0.75rem; color: rgba(148,163,184,0.5);
+    border-top: 1px solid rgba(255,255,255,0.05); padding-top:14px;
+  }
+
+  /* ===== SCROLL REVEAL ===== */
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.65s ease, transform 0.65s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+</style>
+</head>
+<body>
+
+
+<div class="bg-blob blob-1"></div>
+<div class="bg-blob blob-2"></div>
+<div class="bg-blob blob-3"></div>
+
+
+<nav>
+  <div class="nav-logo">⚡ SmartStudy AI</div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#tech">Tech Stack</a></li>
+  </ul>
+  <button class="nav-cta">Get Started</button>
+</nav>
+
+
+<section id="hero">
+  <div class="hero-inner container">
+    <div class="hero-content">
+      <div class="hero-badge">IBM Hackathon 2026  ·  AI-Powered Education</div>
+      <h1 class="hero-title">
+        Smart Study<br />
+        <span class="grad-text">Generator Agent</span>
+      </h1>
+      <p class="hero-sub">
+        An AI-powered personalized learning companion built using
+        IBM Langflow / IBM Orchestrate and IBM Foundation Models.
+      </p>
+      <div class="hero-btns">
+        <button class="btn-primary">🚀 Get Started</button>
+        <button class="btn-outline">▶ Watch Demo</button>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-num grad-text" data-target="8">0</div>
+          <div class="stat-lbl">AI Features</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num grad-text" data-target="10">0</div>
+          <div class="stat-lbl">IBM AI Models</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num grad-text" data-target="99">0</div>
+          <div class="stat-lbl">% Personalized</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-svg-wrap">
+        
+        <svg fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            
+              <stop offset="0%"></stop>
+              <stop offset="100%"></stop>
+            
+            
+              <stop offset="0%"></stop>
+              <stop offset="100%"></stop>
+            
+            
+              <stop offset="0%"></stop>
+              <stop offset="100%"></stop>
+            
+          </defs>
+          
+          <circle cx="200" cy="200" r="180" fill="url(#glow1)"></circle>
+          
+          <ellipse cx="200" cy="185" rx="80" ry="80" fill="rgba(124,92,216,0.12)" stroke="rgba(124,92,216,0.4)" stroke-width="1.5"></ellipse>
+          
+          <path d="M160 170 Q180 155 200 170 Q220 155 240 170" stroke="url(#lg2)" stroke-width="1.8" stroke-linecap="round" fill="none"></path>
+          <path d="M155 190 Q175 175 200 190 Q225 175 245 190" stroke="url(#lg2)" stroke-width="1.8" stroke-linecap="round" fill="none"></path>
+          <path d="M160 210 Q180 195 200 210 Q220 195 240 210" stroke="url(#lg2)" stroke-width="1.8" stroke-linecap="round" fill="none"></path>
+          
+          <circle cx="200" cy="185" r="18" fill="url(#lg1)" opacity="0.9"></circle>
+          <circle cx="200" cy="185" r="8" fill="#fff" opacity="0.9"></circle>
+          
+          <ellipse cx="200" cy="185" rx="110" ry="45" stroke="rgba(59,130,212,0.25)" stroke-width="1.2" fill="none"></ellipse>
+          <ellipse cx="200" cy="185" rx="45" ry="110" stroke="rgba(124,92,216,0.25)" stroke-width="1.2" fill="none"></ellipse>
+          
+          <circle cx="110" cy="185" r="10" fill="url(#lg1)"></circle>
+          <circle cx="290" cy="185" r="10" fill="url(#lg1)"></circle>
+          <circle cx="200" cy="95" r="10" fill="url(#lg1)"></circle>
+          <circle cx="200" cy="275" r="10" fill="url(#lg1)"></circle>
+          
+          <line x1="118" y1="185" x2="182" y2="185" stroke="rgba(96,165,250,0.4)" stroke-width="1.2"></line>
+          <line x1="218" y1="185" x2="282" y2="185" stroke="rgba(96,165,250,0.4)" stroke-width="1.2"></line>
+          <line x1="200" y1="103" x2="200" y2="167" stroke="rgba(96,165,250,0.4)" stroke-width="1.2"></line>
+          <line x1="200" y1="203" x2="200" y2="267" stroke="rgba(96,165,250,0.4)" stroke-width="1.2"></line>
+          
+          <rect x="308" y="120" width="42" height="52" rx="5" fill="rgba(59,130,212,0.15)" stroke="rgba(59,130,212,0.4)" stroke-width="1"></rect>
+          <line x1="316" y1="136" x2="342" y2="136" stroke="rgba(96,165,250,0.6)" stroke-width="1.5"></line>
+          <line x1="316" y1="144" x2="342" y2="144" stroke="rgba(96,165,250,0.6)" stroke-width="1.5"></line>
+          <line x1="316" y1="152" x2="334" y2="152" stroke="rgba(96,165,250,0.6)" stroke-width="1.5"></line>
+          
+          <rect x="50" y="240" width="44" height="44" rx="5" fill="rgba(124,92,216,0.15)" stroke="rgba(124,92,216,0.4)" stroke-width="1"></rect>
+          <rect x="58" y="264" width="7" height="12" rx="2" fill="rgba(124,92,216,0.7)"></rect>
+          <rect x="68" y="258" width="7" height="18" rx="2" fill="rgba(167,139,250,0.7)"></rect>
+          <rect x="78" y="253" width="7" height="23" rx="2" fill="rgba(96,165,250,0.7)"></rect>
+          
+          <circle cx="340" cy="290" r="18" fill="rgba(251,191,36,0.12)" stroke="rgba(251,191,36,0.35)" stroke-width="1.2"></circle>
+          <text x="333" y="296" font-size="14" fill="#fbbf24">💡</text>
+          
+          <circle cx="75" cy="130" r="4" fill="rgba(96,165,250,0.5)"></circle>
+          <circle cx="330" cy="310" r="3" fill="rgba(167,139,250,0.5)"></circle>
+          <circle cx="140" cy="310" r="3.5" fill="rgba(74,222,128,0.4)"></circle>
+          <circle cx="350" cy="200" r="2.5" fill="rgba(251,191,36,0.5)"></circle>
+          <circle cx="60" cy="175" r="3" fill="rgba(167,139,250,0.4)"></circle>
+        </svg>
+      </div>
+      <div class="float-card float-card-1">🤖 IBM Granite AI Active</div>
+      <div class="float-card float-card-2">✨ Personalized for You</div>
+      <div class="float-card float-card-3">✅ Study Plan Ready</div>
+    </div>
+  </div>
+</section>
+
+
+<section id="about">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="section-tag">About the Project</div>
+      <h2 class="section-title">The Problem. The Solution.</h2>
+    </div>
+    <div class="about-grid">
+      <div class="glass about-card problem-card reveal reveal-delay-1">
+        <div class="about-icon">❌</div>
+        <h3>The Problem</h3>
+        <p>
+          Students struggle because learning materials are scattered across notes, PDFs,
+          textbooks, YouTube videos, research papers, and online resources. Traditional
+          study tools are <strong style="color:#f87171">static, generic, and not personalized</strong>.
+          There is no single intelligent platform that understands a student's syllabus,
+          learning style, and exam schedule simultaneously.
+        </p>
+      </div>
+      <div class="glass about-card solution-card reveal reveal-delay-2">
+        <div class="about-icon">✅</div>
+        <h3>The Solution</h3>
+        <p>
+          The <strong style="color:#4ade80">Smart Study Generator Agent</strong> uses
+          AI agents built on IBM Langflow and IBM Orchestrate to collect, summarize,
+          organize, and personalize study material based on each student's learning
+          style, pace, and syllabus — turning raw resources into a fully adaptive,
+          intelligent study companion.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="features">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="section-tag">Features</div>
+      <h2 class="section-title">Everything You Need to <span class="grad-text">Study Smarter</span></h2>
+      <p class="section-sub">Eight powerful AI features that transform how students learn, revise, and excel.</p>
+    </div>
+    <div class="features-grid">
+      <div class="glass feat-card reveal reveal-delay-1">
+        <div class="feat-icon">📄</div>
+        <h3>AI Notes Generator</h3>
+        <p>Upload PDFs, lecture notes, or textbooks to generate concise, structured summaries instantly.</p>
+      </div>
+      <div class="glass feat-card reveal reveal-delay-2">
+        <div class="feat-icon">🎤</div>
+        <h3>Voice Query Support</h3>
+        <p>Ask questions using voice and receive AI-generated explanations in natural language.</p>
+      </div>
+      <div class="glass feat-card reveal reveal-delay-3">
+        <div class="feat-icon">📷</div>
+        <h3>Image to Notes</h3>
+        <p>Upload textbook images or handwritten notes — OCR + AI converts them into structured study material.</p>
+      </div>
+      <div class="glass feat-card reveal reveal-delay-4">
+        <div class="feat-icon">🧠</div>
+        <h3>Smart Flashcards</h3>
+        <p>Automatically create intelligent flashcards optimized for spaced repetition revision.</p>
+      </div>
+      <div class="glass feat-card reveal reveal-delay-1">
+        <div class="feat-icon">🗺️</div>
+        <h3>Concept Maps</h3>
+        <p>Generate visual concept maps to understand relationships between topics and build a mental model.</p>
+      </div>
+      <div class="glass feat-card reveal reveal-delay-2">
+        <div class="feat-icon">📅</div>
+        <h3>Personalized Study Planner</h3>
+        <p>Generate daily and weekly study plans based on your available time, syllabus, and exam dates.</p>
+      </div>
+      <div class="glass feat-card reveal reveal-delay-3">
+        <div class="feat-icon">🎯</div>
+        <h3>Predictive Exam Analysis</h3>
+        <p>Highlight important topics based on previous exam papers and AI-driven syllabus analysis.</p>
+      </div>
+      <div class="glass feat-card reveal reveal-delay-4">
+        <div class="feat-icon">📊</div>
+        <h3>Progress Dashboard</h3>
+        <p>Track completed topics, quiz scores, weak areas, learning streaks, and predicted exam readiness.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="how">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="section-tag">How It Works</div>
+      <h2 class="section-title">From Upload to <span class="grad-text">Exam Ready</span></h2>
+      <p class="section-sub">Eight seamless steps powered by IBM AI agents working in concert.</p>
+    </div>
+    <div class="workflow reveal">
+      <div class="wf-step">
+        <div class="wf-circle">📤</div>
+        <div class="wf-label">Upload Resources</div>
+      </div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step">
+        <div class="wf-circle">⚙️</div>
+        <div class="wf-label">AI Processing</div>
+      </div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step">
+        <div class="wf-circle">📝</div>
+        <div class="wf-label">Generate Summary</div>
+      </div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step">
+        <div class="wf-circle">🧠</div>
+        <div class="wf-label">Create Flashcards</div>
+      </div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step">
+        <div class="wf-circle">🗺️</div>
+        <div class="wf-label">Concept Maps</div>
+      </div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step">
+        <div class="wf-circle">📅</div>
+        <div class="wf-label">Study Plan</div>
+      </div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step">
+        <div class="wf-circle">📋</div>
+        <div class="wf-label">Practice Quiz</div>
+      </div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-step">
+        <div class="wf-circle">📊</div>
+        <div class="wf-label">Performance Analytics</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="dashboard">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="section-tag">Dashboard Preview</div>
+      <h2 class="section-title">Your Personal <span class="grad-text">Learning Hub</span></h2>
+      <p class="section-sub">A real-time command center for your academic progress.</p>
+    </div>
+    <div class="dashboard-grid">
+
+      
+      <div class="glass dash-card reveal reveal-delay-1">
+        <div class="dash-card-header">
+          <span class="dash-card-title">Study Progress</span>
+          <span class="dash-card-icon">📈</span>
+        </div>
+        <div class="dash-big" data-target="72">0%</div>
+        <div class="dash-sub">Overall syllabus completed</div>
+        <div class="prog-bar-wrap"><div class="prog-bar prog-blue" id="pb1" style="width:0%"></div></div>
+      </div>
+
+      
+      <div class="glass dash-card reveal reveal-delay-2">
+        <div class="dash-card-header">
+          <span class="dash-card-title">Topics Completed</span>
+          <span class="dash-card-icon">✅</span>
+        </div>
+        <div class="dash-big" data-target="48">0</div>
+        <div class="dash-sub">out of 67 total topics</div>
+        <div class="prog-bar-wrap"><div class="prog-bar prog-green" id="pb2" style="width:0%"></div></div>
+      </div>
+
+      
+      <div class="glass dash-card reveal reveal-delay-3">
+        <div class="dash-card-header">
+          <span class="dash-card-title">Weak Areas</span>
+          <span class="dash-card-icon">⚠️</span>
+        </div>
+        <div class="dash-big" style="color:#f87171">3</div>
+        <div class="dash-sub">Topics needing attention</div>
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:0.78rem;color:var(--muted);padding:5px 10px;background:rgba(248,113,113,0.1);border-radius:6px;border-left:3px solid #f87171">Thermodynamics</div>
+          <div style="font-size:0.78rem;color:var(--muted);padding:5px 10px;background:rgba(248,113,113,0.1);border-radius:6px;border-left:3px solid #f87171">Organic Chemistry</div>
+          <div style="font-size:0.78rem;color:var(--muted);padding:5px 10px;background:rgba(248,113,113,0.1);border-radius:6px;border-left:3px solid #f87171">Integration</div>
+        </div>
+      </div>
+
+      
+      <div class="glass dash-card reveal reveal-delay-4">
+        <div class="dash-card-header">
+          <span class="dash-card-title">Quiz Accuracy</span>
+          <span class="dash-card-icon">🎯</span>
+        </div>
+        <div class="circ-wrap">
+          <svg width="80" height="80">
+            <circle class="circ-bg" cx="40" cy="40" r="30"></circle>
+            <circle class="circ-fg" id="circ1" cx="40" cy="40" r="30" stroke="url(#lg1_d)"></circle>
+            <defs>
+              
+                <stop offset="0%"></stop>
+                <stop offset="100%"></stop>
+              
+            </defs>
+          </svg>
+          <div class="circ-label" id="circ1-lbl">0%</div>
+        </div>
+        <div class="dash-sub" style="text-align:center;margin-top:8px">82% avg accuracy</div>
+      </div>
+
+      
+      <div class="glass dash-card reveal reveal-delay-1">
+        <div class="dash-card-header">
+          <span class="dash-card-title">Exam Readiness</span>
+          <span class="dash-card-icon">🏆</span>
+        </div>
+        <div class="circ-wrap">
+          <svg width="80" height="80">
+            <circle class="circ-bg" cx="40" cy="40" r="30"></circle>
+            <circle class="circ-fg" id="circ2" cx="40" cy="40" r="30" stroke="url(#lg2_d)"></circle>
+            <defs>
+              
+                <stop offset="0%"></stop>
+                <stop offset="100%"></stop>
+              
+            </defs>
+          </svg>
+          <div class="circ-label" id="circ2-lbl">0%</div>
+        </div>
+        <div class="dash-sub" style="text-align:center;margin-top:8px">Predicted: 91%</div>
+      </div>
+
+      
+      <div class="glass dash-card reveal reveal-delay-2">
+        <div class="dash-card-header">
+          <span class="dash-card-title">Learning Streak</span>
+          <span class="dash-card-icon">🔥</span>
+        </div>
+        <div class="dash-big" data-target="14">0</div>
+        <div class="dash-sub">days in a row</div>
+        <div class="streak-dots" id="streak-dots">
+          
+        </div>
+      </div>
+
+      
+      <div class="glass dash-card reveal reveal-delay-3" style="grid-column:span 2">
+        <div class="dash-card-header">
+          <span class="dash-card-title">Upcoming Goals</span>
+          <span class="dash-card-icon">🎯</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:32px;height:32px;border-radius:8px;background:rgba(59,130,212,0.2);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">📅</div>
+            <div style="flex:1">
+              <div style="font-size:0.875rem;color:var(--text);font-weight:600">Complete Physics Chapter 5</div>
+              <div style="font-size:0.75rem;color:var(--muted)">Due: Tomorrow · 40 min estimated</div>
+            </div>
+            <div style="font-size:0.75rem;color:#fbbf24;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.3);padding:3px 10px;border-radius:99px">In Progress</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:32px;height:32px;border-radius:8px;background:rgba(124,92,216,0.2);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">🧠</div>
+            <div style="flex:1">
+              <div style="font-size:0.875rem;color:var(--text);font-weight:600">Review 30 Flashcards — Organic Chemistry</div>
+              <div style="font-size:0.75rem;color:var(--muted)">Due: Today · 20 min estimated</div>
+            </div>
+            <div style="font-size:0.75rem;color:#4ade80;background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.3);padding:3px 10px;border-radius:99px">Pending</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:32px;height:32px;border-radius:8px;background:rgba(74,222,128,0.15);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">📋</div>
+            <div style="flex:1">
+              <div style="font-size:0.875rem;color:var(--text);font-weight:600">Mock Test — Mathematics</div>
+              <div style="font-size:0.75rem;color:var(--muted)">Scheduled: Dec 20 · 90 min</div>
+            </div>
+            <div style="font-size:0.75rem;color:#60a5fa;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.3);padding:3px 10px;border-radius:99px">Scheduled</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<section id="tech">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="section-tag">Technology Stack</div>
+      <h2 class="section-title">Built on <span class="grad-text">IBM-Grade AI</span></h2>
+      <p class="section-sub">Enterprise-class AI infrastructure powering every feature.</p>
+    </div>
+    <div class="tech-grid">
+      <div class="glass tech-card reveal reveal-delay-1">
+        <div class="tech-logo">🔷</div>
+        <div class="tech-name">IBM Langflow</div>
+        <div class="tech-desc">AI Flow Orchestration</div>
+      </div>
+      <div class="glass tech-card reveal reveal-delay-2">
+        <div class="tech-logo">🤖</div>
+        <div class="tech-name">IBM Orchestrate</div>
+        <div class="tech-desc">Intelligent Agent Mgmt</div>
+      </div>
+      <div class="glass tech-card reveal reveal-delay-3">
+        <div class="tech-logo">💎</div>
+        <div class="tech-name">IBM Granite</div>
+        <div class="tech-desc">Foundation Models</div>
+      </div>
+      <div class="glass tech-card reveal reveal-delay-4">
+        <div class="tech-logo">👁️</div>
+        <div class="tech-name">OCR Engine</div>
+        <div class="tech-desc">Image to Text</div>
+      </div>
+      <div class="glass tech-card reveal reveal-delay-1">
+        <div class="tech-logo">🕸️</div>
+        <div class="tech-name">AI Agents</div>
+        <div class="tech-desc">Multi-Agent System</div>
+      </div>
+      <div class="glass tech-card reveal reveal-delay-2">
+        <div class="tech-logo">🌐</div>
+        <div class="tech-name">HTML5</div>
+        <div class="tech-desc">Modern Markup</div>
+      </div>
+      <div class="glass tech-card reveal reveal-delay-3">
+        <div class="tech-logo">🎨</div>
+        <div class="tech-name">CSS3</div>
+        <div class="tech-desc">Glassmorphism UI</div>
+      </div>
+      <div class="glass tech-card reveal reveal-delay-4">
+        <div class="tech-logo">⚡</div>
+        <div class="tech-name">JavaScript</div>
+        <div class="tech-desc">Dynamic Interactions</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="benefits">
+  <div class="container">
+    <div class="text-center reveal">
+      <div class="section-tag">Benefits</div>
+      <h2 class="section-title">Why Choose <span class="grad-text">SmartStudy AI?</span></h2>
+      <p class="section-sub">Built for students who want to study smarter, not just harder.</p>
+    </div>
+    <div class="benefits-grid">
+      <div class="glass benefit-card reveal reveal-delay-1">
+        <div class="benefit-icon">⏱️</div>
+        <h3>Saves Study Time</h3>
+        <p>AI-generated summaries and flashcards cut revision time by up to 60%.</p>
+      </div>
+      <div class="glass benefit-card reveal reveal-delay-2">
+        <div class="benefit-icon">🎓</div>
+        <h3>Personalized Learning</h3>
+        <p>Adaptive content tailored to your learning style, pace, and syllabus.</p>
+      </div>
+      <div class="glass benefit-card reveal reveal-delay-3">
+        <div class="benefit-icon">🏆</div>
+        <h3>Better Exam Prep</h3>
+        <p>Predictive analysis highlights what matters most before your exams.</p>
+      </div>
+      <div class="glass benefit-card reveal reveal-delay-4">
+        <div class="benefit-icon">🤖</div>
+        <h3>AI Recommendations</h3>
+        <p>IBM Granite models provide intelligent suggestions at every step.</p>
+      </div>
+      <div class="glass benefit-card reveal reveal-delay-1">
+        <div class="benefit-icon">🔁</div>
+        <h3>Smart Revision</h3>
+        <p>Spaced repetition and concept maps reinforce memory effectively.</p>
+      </div>
+      <div class="glass benefit-card reveal reveal-delay-2">
+        <div class="benefit-icon">💡</div>
+        <h3>Interactive Learning</h3>
+        <p>Voice queries, visual maps, and quizzes make learning truly engaging.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="cta">
+  <div class="cta-inner reveal">
+    <div class="section-tag" style="margin:0 auto 14px">Ready to Get Started?</div>
+    <h2>Start Learning Smarter<br /><span class="grad-text">with AI</span></h2>
+    <p>Join the next generation of AI-assisted learning — powered by IBM Foundation Models and intelligent agents.</p>
+    <div class="cta-btns">
+      <button class="btn-primary">🚀 Try Now</button>
+      <button class="btn-outline">📤 Upload Notes</button>
+    </div>
+  </div>
+</section>
+
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="footer-logo">⚡ Smart Study Generator Agent</div>
+      <p class="footer-tagline">An AI-powered personalized learning companion built on IBM AI infrastructure for the future of education.</p>
+      <br />
+      <span class="ibm-badge">IBM Hackathon 2026</span>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <ul>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how">How It Works</a></li>
+        <li><a href="#dashboard">Dashboard</a></li>
+        <li><a href="#tech">Tech Stack</a></li>
+        <li><a href="#benefits">Benefits</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Links</h4>
+      <ul>
+        <li><a href="#">GitHub</a></li>
+        <li><a href="#">Contact</a></li>
+        <li><a href="#">Privacy Policy</a></li>
+        <li><a href="#">IBM Hackathon</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Smart Study Generator Agent — Developer: <em>[Your Name]</em></span>
+    <span class="ibm-badge">Built for IBM Hackathon 2026</span>
+  </div>
+  <div class="made-with">Made with IBM Bob</div>
+</footer>
+
+
+</body>
+</html>
