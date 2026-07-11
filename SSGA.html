@@ -1,0 +1,747 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Study Generator Agent</title>
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary: #2563EB;
+    --primary-light: #EFF6FF;
+    --primary-dark: #1D4ED8;
+    --bg: #FFFFFF;
+    --bg2: #F8FAFC;
+    --border: #E2E8F0;
+    --text: #1E293B;
+    --muted: #64748B;
+    --shadow: 0 2px 12px rgba(37,99,235,0.08);
+    --radius: 12px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+  }
+  .nav-brand {
+    font-weight: 700; font-size: 1rem; color: var(--primary);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-brand svg { flex-shrink: 0; }
+  .nav-links { display: flex; gap: 1.8rem; list-style: none; }
+  .nav-links a {
+    text-decoration: none; color: var(--muted); font-size: 0.875rem; font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--primary); }
+
+  /* ── SECTIONS ── */
+  section { padding: 72px 2rem; }
+  .container { max-width: 1000px; margin: 0 auto; }
+  .section-label {
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--primary); margin-bottom: 8px;
+  }
+  h2 {
+    font-size: 1.75rem; font-weight: 700; color: var(--text);
+    margin-bottom: 12px; line-height: 1.3;
+  }
+  .section-desc { color: var(--muted); max-width: 580px; margin-bottom: 40px; }
+
+  /* ── HERO ── */
+  #hero {
+    background: linear-gradient(160deg, #F0F7FF 0%, #FFFFFF 60%);
+    padding: 80px 2rem 72px;
+  }
+  .hero-inner {
+    max-width: 1000px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--primary-light); color: var(--primary);
+    font-size: 0.75rem; font-weight: 600; padding: 4px 12px;
+    border-radius: 20px; margin-bottom: 18px; border: 1px solid #BFDBFE;
+  }
+  h1 {
+    font-size: 2.4rem; font-weight: 800; line-height: 1.2;
+    color: var(--text); margin-bottom: 12px;
+  }
+  h1 span { color: var(--primary); }
+  .hero-sub {
+    font-size: 1.05rem; color: var(--muted); margin-bottom: 14px; font-weight: 500;
+  }
+  .hero-desc { color: var(--muted); font-size: 0.9rem; margin-bottom: 28px; }
+  .btn-group { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 24px; border-radius: 8px;
+    font-weight: 600; font-size: 0.875rem; text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    cursor: pointer; border: none;
+  }
+  .btn-primary {
+    background: var(--primary); color: #fff;
+    box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+  }
+  .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(37,99,235,0.35); }
+  .btn-outline {
+    background: #fff; color: var(--primary);
+    border: 1.5px solid var(--primary);
+  }
+  .btn-outline:hover { background: var(--primary-light); transform: translateY(-1px); }
+
+  /* hero illustration */
+  .hero-visual {
+    display: flex; justify-content: center; align-items: center;
+  }
+  .hero-card-mock {
+    background: #fff; border-radius: 16px; padding: 24px;
+    box-shadow: 0 8px 32px rgba(37,99,235,0.12);
+    width: 100%; max-width: 320px;
+  }
+  .mock-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+  }
+  .mock-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--primary-light);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mock-title { font-weight: 600; font-size: 0.85rem; }
+  .mock-sub { font-size: 0.75rem; color: var(--muted); }
+  .mock-bar { background: #EFF6FF; border-radius: 20px; height: 7px; margin-bottom: 10px; overflow: hidden; }
+  .mock-bar-fill { height: 100%; border-radius: 20px; background: var(--primary); }
+  .mock-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .chip {
+    background: var(--primary-light); color: var(--primary);
+    font-size: 0.7rem; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+  }
+  .chip-gray { background: #F1F5F9; color: var(--muted); }
+
+  /* ── ABOUT ── */
+  #about { background: var(--bg2); }
+  .about-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center;
+  }
+  .about-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+  .stat-card {
+    background: #fff; border-radius: var(--radius); padding: 18px;
+    border: 1px solid var(--border); text-align: center;
+  }
+  .stat-num { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+  .stat-lbl { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── FEATURES ── */
+  #features { background: var(--bg); }
+  .features-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+  }
+  .feature-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .feature-card:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(37,99,235,0.13); }
+  .feat-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: var(--primary-light);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 14px; font-size: 1.25rem;
+  }
+  .feat-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 6px; }
+  .feat-desc { font-size: 0.825rem; color: var(--muted); }
+
+  /* ── HOW IT WORKS ── */
+  #how { background: var(--bg2); }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; position: relative; }
+  .steps::before {
+    content: '';
+    position: absolute; top: 32px; left: 12.5%; right: 12.5%; height: 2px;
+    background: var(--border); z-index: 0;
+  }
+  .step { text-align: center; padding: 0 12px; position: relative; z-index: 1; }
+  .step-num {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    font-weight: 700; font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px; border: 3px solid #fff;
+    box-shadow: 0 2px 10px rgba(37,99,235,0.25);
+  }
+  .step-title { font-weight: 600; font-size: 0.875rem; margin-bottom: 6px; }
+  .step-desc { font-size: 0.8rem; color: var(--muted); }
+
+  /* ── DASHBOARD ── */
+  #dashboard { background: var(--bg); }
+  .dash-grid {
+    display: grid; grid-template-columns: 2fr 1fr; gap: 20px;
+  }
+  .dash-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .dash-title { font-weight: 600; font-size: 0.875rem; color: var(--muted); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .progress-item { margin-bottom: 14px; }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-size: 0.8rem; font-weight: 500; margin-bottom: 5px;
+  }
+  .progress-track { background: #EFF6FF; border-radius: 20px; height: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 20px; background: var(--primary); }
+  .progress-fill.orange { background: #F97316; }
+  .progress-fill.green { background: #10B981; }
+  .progress-fill.purple { background: #7C3AED; }
+
+  .metric-list { display: flex; flex-direction: column; gap: 12px; }
+  .metric-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: var(--bg2);
+    border-radius: 8px; font-size: 0.825rem;
+  }
+  .metric-val { font-weight: 700; color: var(--primary); }
+
+  .dash-small-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+  .kpi-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px;
+    box-shadow: var(--shadow); text-align: center;
+  }
+  .kpi-val { font-size: 1.6rem; font-weight: 700; color: var(--primary); }
+  .kpi-lbl { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+
+  /* ── AI RECOMMENDATIONS ── */
+  #reco { background: var(--bg2); }
+  .reco-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .reco-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    display: flex; align-items: flex-start; gap: 14px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s;
+  }
+  .reco-card:hover { transform: translateY(-2px); }
+  .reco-icon {
+    width: 36px; height: 36px; flex-shrink: 0;
+    border-radius: 8px; background: var(--primary-light);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .reco-label { font-size: 0.7rem; color: var(--primary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .reco-text { font-size: 0.875rem; font-weight: 600; color: var(--text); margin-top: 2px; }
+  .reco-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+  /* ── INPUTS ── */
+  #inputs { background: var(--bg); }
+  .input-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .input-card {
+    background: #fff; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 12px;
+    text-align: center; box-shadow: var(--shadow);
+    transition: transform 0.2s;
+  }
+  .input-card:hover { transform: translateY(-3px); border-color: #BFDBFE; }
+  .input-icon { font-size: 1.8rem; margin-bottom: 10px; }
+  .input-name { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+
+  /* ── TECH STACK ── */
+  #tech { background: var(--bg2); }
+  .tech-section { margin-bottom: 32px; }
+  .tech-section-title { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; }
+  .tech-badges { display: flex; flex-wrap: wrap; gap: 10px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 8px;
+    font-size: 0.8rem; font-weight: 600;
+    border: 1.5px solid var(--border);
+    background: #fff;
+  }
+  .badge.ibm { border-color: #BFDBFE; background: var(--primary-light); color: var(--primary); }
+  .badge-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+  .badge-dot.green { background: #10B981; }
+  .badge-dot.orange { background: #F97316; }
+  .badge-dot.purple { background: #7C3AED; }
+  .badge-dot.red { background: #EF4444; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: #0F172A; color: #94A3B8;
+    padding: 48px 2rem 24px;
+  }
+  .footer-inner { max-width: 1000px; margin: 0 auto; }
+  .footer-top {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2rem;
+    padding-bottom: 32px; border-bottom: 1px solid #1E293B;
+    margin-bottom: 24px;
+  }
+  .footer-brand { font-size: 1.1rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  .footer-brand-sub { font-size: 0.8rem; line-height: 1.6; }
+  .footer-col-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #CBD5E1; margin-bottom: 12px; }
+  .footer-info { font-size: 0.825rem; line-height: 2; }
+  .footer-info a { color: #93C5FD; text-decoration: none; }
+  .footer-info a:hover { color: #fff; }
+  .gh-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #1E293B; border: 1px solid #334155;
+    color: #E2E8F0; padding: 8px 16px; border-radius: 8px;
+    font-size: 0.8rem; font-weight: 600; text-decoration: none;
+    margin-top: 8px; transition: background 0.2s;
+  }
+  .gh-btn:hover { background: #2563EB; border-color: #2563EB; }
+  .footer-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.4rem; }
+    .hero-inner { grid-template-columns: 1fr; }
+    .hero-visual { display: none; }
+    .about-grid { grid-template-columns: 1fr; }
+    .features-grid { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .steps::before { display: none; }
+    .dash-grid { grid-template-columns: 1fr; }
+    .reco-grid { grid-template-columns: 1fr; }
+    .input-grid { grid-template-columns: repeat(3, 1fr); }
+    .footer-top { grid-template-columns: 1fr; gap: 1.5rem; }
+    .footer-bottom { flex-direction: column; gap: 8px; text-align: center; }
+    nav { padding: 0 1rem; }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 480px) {
+    section { padding: 52px 1rem; }
+    .features-grid { grid-template-columns: 1fr; }
+    .about-stats { grid-template-columns: 1fr 1fr; }
+    .input-grid { grid-template-columns: repeat(2, 1fr); }
+    .dash-small-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+
+<nav>
+  <div class="nav-brand">
+    <svg width="22" height="22" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+    </svg>
+    Smart Study AI
+  </div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#tech">Tech Stack</a></li>
+  </ul>
+</nav>
+
+
+<section id="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-badge">
+        <svg width="12" height="12" fill="currentColor"><circle cx="12" cy="12" r="10"></circle></svg>
+        AI-Powered Learning
+      </div>
+      <h1>Smart Study<br /><span>Generator Agent</span></h1>
+      <p class="hero-sub">Your AI-powered personalized learning companion.</p>
+      <p class="hero-desc">Upload notes, textbooks, PDFs, images, or ask questions using voice. Our AI generates summaries, flashcards, quizzes, concept maps, and personalized study plans to help students prepare efficiently.</p>
+      <div class="btn-group">
+        <a href="#features" class="btn btn-primary">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          Get Started
+        </a>
+        <a href="#about" class="btn btn-outline">Learn More</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card-mock">
+        <div class="mock-header">
+          <div class="mock-avatar">
+            <svg width="20" height="20" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="mock-title">Alex's Study Plan</div>
+            <div class="mock-sub">Data Structures • Week 3</div>
+          </div>
+        </div>
+        <div style="font-size:0.75rem;color:#64748B;margin-bottom:10px;font-weight:500">Overall Progress</div>
+        <div class="mock-bar"><div class="mock-bar-fill" style="width:75%"></div></div>
+        <div style="font-size:0.7rem;color:#2563EB;font-weight:600;margin-bottom:12px">75% Complete</div>
+        <div style="font-size:0.75rem;color:#64748B;margin-bottom:6px;font-weight:500">Pending Topics</div>
+        <div class="mock-bar"><div class="mock-bar-fill" style="width:45%;background:#F97316"></div></div>
+        <div class="mock-chips">
+          <span class="chip">Flashcards</span>
+          <span class="chip">Quiz</span>
+          <span class="chip chip-gray">Concept Map</span>
+          <span class="chip chip-gray">Summary</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="about">
+  <div class="container">
+    <div class="about-grid">
+      <div>
+        <div class="section-label">About the Project</div>
+        <h2>Intelligent Learning, Personalized for You</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-bottom:16px">
+          Smart Study Generator Agent combines class notes, textbooks, research papers, and online learning resources into organized study material. It adapts to each student's learning progress and recommends what to study next.
+        </p>
+        <p style="color:var(--muted);font-size:0.9rem">
+          Powered by IBM Granite Models and AI orchestration, the system transforms raw study materials into structured, personalized learning experiences — helping students study smarter, not harder.
+        </p>
+      </div>
+      <div>
+        <div class="about-stats">
+          <div class="stat-card">
+            <div class="stat-num">6+</div>
+            <div class="stat-lbl">Input Formats Supported</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">AI</div>
+            <div class="stat-lbl">Personalized Plans</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">4</div>
+            <div class="stat-lbl">Output Study Formats</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">Real‑time</div>
+            <div class="stat-lbl">Progress Tracking</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="features">
+  <div class="container">
+    <div class="section-label">Features</div>
+    <h2>Everything You Need to Study Effectively</h2>
+    <p class="section-desc">Six powerful modules that transform how students interact with learning material.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feat-icon">📄</div>
+        <div class="feat-title">Upload Notes &amp; PDFs</div>
+        <div class="feat-desc">Upload any document — notes, PDFs, or textbook chapters — for instant AI processing.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">🖼</div>
+        <div class="feat-title">Image to Study Notes (OCR)</div>
+        <div class="feat-desc">Capture handwritten or printed pages and extract structured text automatically.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">🎤</div>
+        <div class="feat-title">Voice Questions</div>
+        <div class="feat-desc">Ask study questions hands-free using your microphone and get instant AI answers.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">📚</div>
+        <div class="feat-title">AI Summaries &amp; Flashcards</div>
+        <div class="feat-desc">Auto-generate concise summaries, flashcards, and quizzes from any study material.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">🧠</div>
+        <div class="feat-title">Personalized Study Plan</div>
+        <div class="feat-desc">Receive a dynamic study schedule tailored to your pace, strengths, and weak areas.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">📊</div>
+        <div class="feat-title">Progress Dashboard</div>
+        <div class="feat-desc">Track completed topics, quiz scores, and upcoming goals in one clean dashboard.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="how">
+  <div class="container">
+    <div class="section-label">How It Works</div>
+    <h2>From Material to Mastery in Four Steps</h2>
+    <p class="section-desc" style="margin-bottom:48px">A simple pipeline that processes your content and turns it into actionable study material.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">Upload Material</div>
+        <div class="step-desc">Submit PDFs, images, notes, or record your voice query.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">AI Processes Content</div>
+        <div class="step-desc">IBM Granite models parse, understand, and organize your material.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">Generate Study Assets</div>
+        <div class="step-desc">Summaries, quizzes, flashcards, and concept maps are created automatically.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-title">Track &amp; Improve</div>
+        <div class="step-desc">Monitor progress and receive AI-driven recommendations for what to study next.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="dashboard">
+  <div class="container">
+    <div class="section-label">Dashboard Preview</div>
+    <h2>Your Learning at a Glance</h2>
+    <p class="section-desc" style="margin-bottom:32px">A sample of how progress is visualized in the Smart Study Dashboard.</p>
+    <div class="dash-grid">
+      <div>
+        <div class="dash-card">
+          <div class="dash-title">Subject Progress</div>
+          <div class="progress-item">
+            <div class="progress-label"><span>Data Structures</span><span>75%</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width:75%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label"><span>Machine Learning</span><span>58%</span></div>
+            <div class="progress-track"><div class="progress-fill orange" style="width:58%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label"><span>Operating Systems</span><span>44%</span></div>
+            <div class="progress-track"><div class="progress-fill purple" style="width:44%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label"><span>DBMS</span><span>88%</span></div>
+            <div class="progress-track"><div class="progress-fill green" style="width:88%"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label"><span>Computer Networks</span><span>30%</span></div>
+            <div class="progress-track"><div class="progress-fill orange" style="width:30%"></div></div>
+          </div>
+        </div>
+        <div class="dash-small-grid">
+          <div class="kpi-card">
+            <div class="kpi-val">24</div>
+            <div class="kpi-lbl">Topics Completed</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">82%</div>
+            <div class="kpi-lbl">Quiz Accuracy</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="dash-card">
+          <div class="dash-title">Weak Areas</div>
+          <div class="metric-list">
+            <div class="metric-item"><span>Computer Networks</span><span class="metric-val" style="color:#EF4444">Low</span></div>
+            <div class="metric-item"><span>OS Scheduling</span><span class="metric-val" style="color:#F97316">Med</span></div>
+            <div class="metric-item"><span>ML Regression</span><span class="metric-val" style="color:#F97316">Med</span></div>
+          </div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-title">Upcoming Goals</div>
+          <div class="metric-list">
+            <div class="metric-item"><span>Revise Graph Algos</span><span class="metric-val">Today</span></div>
+            <div class="metric-item"><span>ML Quiz</span><span class="metric-val">Tomorrow</span></div>
+            <div class="metric-item"><span>DBMS Mock Test</span><span class="metric-val">Day 3</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="reco">
+  <div class="container">
+    <div class="section-label">AI Recommendations</div>
+    <h2>Personalized Learning Suggestions</h2>
+    <p class="section-desc" style="margin-bottom:32px">The AI engine analyzes your performance and surfaces what you should focus on next.</p>
+    <div class="reco-grid">
+      <div class="reco-card">
+        <div class="reco-icon">
+          <svg width="18" height="18" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+        </div>
+        <div>
+          <div class="reco-label">Priority Focus</div>
+          <div class="reco-text">Focus on Data Structures</div>
+          <div class="reco-sub">Trees and graphs need more practice based on recent quiz scores.</div>
+        </div>
+      </div>
+      <div class="reco-card">
+        <div class="reco-icon">
+          <svg width="18" height="18" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"></path><path d="M9 9h6M9 13h4"></path></svg>
+        </div>
+        <div>
+          <div class="reco-label">Revision Needed</div>
+          <div class="reco-text">Revise Machine Learning Basics</div>
+          <div class="reco-sub">Fundamental concepts in regression and classification require revision.</div>
+        </div>
+      </div>
+      <div class="reco-card">
+        <div class="reco-icon">
+          <svg width="18" height="18" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        </div>
+        <div>
+          <div class="reco-label">Practice Session</div>
+          <div class="reco-text">Practice Operating Systems</div>
+          <div class="reco-sub">Process scheduling and memory management are low on your progress tracker.</div>
+        </div>
+      </div>
+      <div class="reco-card">
+        <div class="reco-icon">
+          <svg width="18" height="18" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+        </div>
+        <div>
+          <div class="reco-label">Frequently Asked</div>
+          <div class="reco-text">DBMS Transactions</div>
+          <div class="reco-sub">ACID properties and transaction isolation levels are high-frequency exam topics.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="inputs">
+  <div class="container">
+    <div class="section-label">Supported Inputs</div>
+    <h2>Multiple Ways to Learn</h2>
+    <p class="section-desc" style="margin-bottom:32px">Submit content in any format you prefer — the AI handles the rest.</p>
+    <div class="input-grid">
+      <div class="input-card">
+        <div class="input-icon">📑</div>
+        <div class="input-name">PDF</div>
+      </div>
+      <div class="input-card">
+        <div class="input-icon">🖼</div>
+        <div class="input-name">Images</div>
+      </div>
+      <div class="input-card">
+        <div class="input-icon">📝</div>
+        <div class="input-name">Notes</div>
+      </div>
+      <div class="input-card">
+        <div class="input-icon">🎤</div>
+        <div class="input-name">Voice</div>
+      </div>
+      <div class="input-card">
+        <div class="input-icon">📖</div>
+        <div class="input-name">Textbooks</div>
+      </div>
+      <div class="input-card">
+        <div class="input-icon">🔬</div>
+        <div class="input-name">Research Papers</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="tech">
+  <div class="container">
+    <div class="section-label">Technology Stack</div>
+    <h2>Built on Reliable, Modern Technologies</h2>
+    <p class="section-desc" style="margin-bottom:36px">Combining IBM AI infrastructure with a modern full-stack architecture.</p>
+    <div class="tech-section">
+      <div class="tech-section-title">IBM AI Core</div>
+      <div class="tech-badges">
+        <span class="badge ibm">
+          <svg width="14" height="14" fill="#2563EB"><rect x="2" y="2" width="20" height="20" rx="4"></rect></svg>
+          IBM Langflow
+        </span>
+        <span class="badge ibm">
+          <svg width="14" height="14" fill="#2563EB"><rect x="2" y="2" width="20" height="20" rx="4"></rect></svg>
+          IBM Orchestrate
+        </span>
+        <span class="badge ibm">
+          <svg width="14" height="14" fill="#2563EB"><rect x="2" y="2" width="20" height="20" rx="4"></rect></svg>
+          IBM Granite Models
+        </span>
+      </div>
+    </div>
+    <div class="tech-section">
+      <div class="tech-section-title">Frontend</div>
+      <div class="tech-badges">
+        <span class="badge"><span class="badge-dot" style="background:#61DAFB"></span> React.js</span>
+      </div>
+    </div>
+    <div class="tech-section">
+      <div class="tech-section-title">Backend</div>
+      <div class="tech-badges">
+        <span class="badge"><span class="badge-dot green"></span> Node.js</span>
+        <span class="badge"><span class="badge-dot" style="background:#868e96"></span> Express</span>
+      </div>
+    </div>
+    <div class="tech-section">
+      <div class="tech-section-title">Database</div>
+      <div class="tech-badges">
+        <span class="badge"><span class="badge-dot" style="background:#10B981"></span> MongoDB</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">Smart Study Generator Agent</div>
+        <div class="footer-brand-sub">AI-powered personalized learning for every student. Built with IBM AI infrastructure.</div>
+      </div>
+      <div>
+        <div class="footer-col-title">Contact</div>
+        <div class="footer-info">
+          <div><strong style="color:#CBD5E1">Team Name:</strong> Team Innovators</div>
+          <div><strong style="color:#CBD5E1">Email:</strong> <a href="mailto:team@smartstudy.ai">team@smartstudy.ai</a></div>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-title">Project</div>
+        <div class="footer-info">
+          <div>Smart Study Generator Agent</div>
+          <div>Powered by IBM Granite &amp; Langflow</div>
+          <a href="#" class="gh-btn">
+            <svg width="14" height="14" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"></path></svg>
+            View on GitHub
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Smart Study Generator Agent. All rights reserved.</span>
+      <span>Made with ❤ by Team Innovators</span>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid #1E293B;font-size:12px;color:#475569">Made with IBM Bob</div>
+</footer>
+
+</body>
+</html>
